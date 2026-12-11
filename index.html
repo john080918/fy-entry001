@@ -64,11 +64,19 @@
     });
   }
 
+  // 兜底登录路径：只在远端 JSON 没有 login 字段时才会用到。
+  // 系统正常推送的 entry.json 里都带 login，所以入口改名后本页无需改动。
+  var LOGIN_FALLBACK = "/manage.php/index/login";
+
   function target(json) {
     if (!json) return "";
-    var base = (json.url || "").replace(/\/+$/, "");
+    // 1) 优先用系统推下来的完整登录地址
+    var login = String(json.login || "").trim();
+    if (/^https?:\/\//i.test(login)) return login;
+    // 2) 老格式只有 url，拼兜底路径
+    var base = String(json.url || "").replace(/\/+$/, "");
     if (!base) return "";
-    return base + "/manage.php/index/login";
+    return base + LOGIN_FALLBACK;
   }
 
   function fail(text) {
