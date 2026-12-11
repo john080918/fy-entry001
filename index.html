@@ -64,19 +64,12 @@
     });
   }
 
-  // 兜底登录路径：只在远端 JSON 没有 login 字段时才会用到。
-  // 系统正常推送的 entry.json 里都带 login，所以入口改名后本页无需改动。
-  var LOGIN_FALLBACK = "/manage.php/index/login";
-
+  // 只认远端 JSON 里的 login，不硬编码任何入口名。
+  // 这样以后入口再改名，只需重推 entry.json，本页永远不用改。
   function target(json) {
     if (!json) return "";
-    // 1) 优先用系统推下来的完整登录地址
     var login = String(json.login || "").trim();
-    if (/^https?:\/\//i.test(login)) return login;
-    // 2) 老格式只有 url，拼兜底路径
-    var base = String(json.url || "").replace(/\/+$/, "");
-    if (!base) return "";
-    return base + LOGIN_FALLBACK;
+    return /^https?:\/\//i.test(login) ? login : "";
   }
 
   function fail(text) {
@@ -89,8 +82,12 @@
 
   (async function () {
     var urls = sources();
+    var known = "";
     for (var i = 0; i < urls.length; i++) {
       var json = await fetchJson(urls[i], 5000);
+      if (json && json.url && !known) {
+        known = String(json.url).replace(/\/+$/, "");
+      }
       var t = target(json);
       if (t) {
         var msg = document.getElementById("msg");
@@ -99,7 +96,7 @@
         return;
       }
     }
-    fail("暂时取不到系统地址。请稍后重试，或联系业务对接人。");
+    fail("暂时取不到系统地址。请稍后重试，或联系业务对接人。" + (known ? "（当前地址：" + known + "）" : ""));
   })();
 })();
 </script>
